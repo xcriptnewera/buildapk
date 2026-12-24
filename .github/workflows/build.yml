@@ -1,14 +1,29 @@
 name: Build Flutter APK
 
 on:
-  workflow_dispatch: # Memungkinkan bot memicu build secara manual
+  workflow_dispatch:
+    inputs:
+      file_url:
+        description: 'URL file ZIP project Flutter'
+        required: true
+      filename:
+        description: 'Nama file ZIP'
+        required: false
+        default: 'project.zip'
+      mode:
+        description: 'Mode build (release/debug)'
+        required: false
+        default: 'release'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
+      - name: Download ZIP
+        run: curl -L -o project.zip "${{ github.event.inputs.file_url }}"
+
+      - name: Extract ZIP
+        run: unzip -o project.zip -d project
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -16,13 +31,15 @@ jobs:
           flutter-version: '3.13.0' # Sesuaikan dengan versi Flutter project-mu
 
       - name: Install dependencies
+        working-directory: project
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release
+        working-directory: project
+        run: flutter build apk --${{ github.event.inputs.mode }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-release.apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: project/build/app/outputs/flutter-apk/app-release.apk
