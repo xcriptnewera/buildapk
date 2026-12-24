@@ -25,6 +25,15 @@ jobs:
       - name: Extract ZIP
         run: unzip -o project.zip -d project
 
+      - name: Ratakan folder jika ada subfolder
+  run: |
+    PUBSPEC=$(find project -name pubspec.yaml | head -n 1)
+    DIR=$(dirname "$PUBSPEC")
+    if [ "$DIR" != "project" ]; then
+      shopt -s dotglob
+      mv "$DIR"/* project/
+    fi
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
