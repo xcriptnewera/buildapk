@@ -57,31 +57,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Flutter
+      - name: Set up Flutter 3.35.0
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          flutter-version: '3.35.0'
           cache: true
-
-      - name: Paksa Upgrade AGP & Gradle ke versi minimal Flutter 3.50
-        working-directory: project/android
-        run: |
-          # Naikkan AGP ke 9.1.1+ di settings.gradle / settings.gradle.kts
-          for f in settings.gradle settings.gradle.kts build.gradle build.gradle.kts app/build.gradle app/build.gradle.kts; do
-            if [ -f "$f" ]; then
-              sed -i -E 's/(com\.android\.application.*version[[:space:]]*["'\''])[0-9.]+/\19.1.1/g' "$f" || true
-              sed -i -E 's/(com\.android\.tools\.build:gradle:)[0-9.]+/\19.1.1/g' "$f" || true
-            fi
-          done
-
-          # Naikkan Gradle wrapper ke 9.3.1
-          if [ -f gradle/wrapper/gradle-wrapper.properties ]; then
-            sed -i -E 's|gradle-[0-9.]+-(all|bin)\.zip|gradle-9.3.1-all.zip|g' gradle/wrapper/gradle-wrapper.properties
-          fi
-
-          echo "=== Cek versi setelah upgrade ==="
-          grep -R "com.android" settings.gradle* build.gradle* 2>/dev/null || true
-          cat gradle/wrapper/gradle-wrapper.properties || true
 
       - name: Install dependencies
         working-directory: project
