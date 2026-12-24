@@ -63,6 +63,26 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Paksa Upgrade AGP & Gradle ke versi minimal Flutter 3.50
+        working-directory: project/android
+        run: |
+          # Naikkan AGP ke 9.1.1+ di settings.gradle / settings.gradle.kts
+          for f in settings.gradle settings.gradle.kts build.gradle build.gradle.kts app/build.gradle app/build.gradle.kts; do
+            if [ -f "$f" ]; then
+              sed -i -E 's/(com\.android\.application.*version[[:space:]]*["'\''])[0-9.]+/\19.1.1/g' "$f" || true
+              sed -i -E 's/(com\.android\.tools\.build:gradle:)[0-9.]+/\19.1.1/g' "$f" || true
+            fi
+          done
+
+          # Naikkan Gradle wrapper ke 9.3.1
+          if [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+            sed -i -E 's|gradle-[0-9.]+-(all|bin)\.zip|gradle-9.3.1-all.zip|g' gradle/wrapper/gradle-wrapper.properties
+          fi
+
+          echo "=== Cek versi setelah upgrade ==="
+          grep -R "com.android" settings.gradle* build.gradle* 2>/dev/null || true
+          cat gradle/wrapper/gradle-wrapper.properties || true
+
       - name: Install dependencies
         working-directory: project
         run: flutter pub get
@@ -71,13 +91,9 @@ jobs:
         working-directory: project
         run: |
           if [ "$BUILD_TYPE" = "debug" ]; then
-            flutter build apk --debug \
-              --android-skip-build-dependency-validation \
-              --no-tree-shake-icons
+            flutter build apk --debug --no-tree-shake-icons
           else
-            flutter build apk --release \
-              --android-skip-build-dependency-validation \
-              --no-tree-shake-icons
+            flutter build apk --release --no-tree-shake-icons
           fi
 
       - name: Upload APK
