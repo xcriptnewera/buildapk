@@ -3,24 +3,35 @@ name: Build Flutter APK
 on:
   workflow_dispatch:
     inputs:
-      file_url:
-        description: 'URL file ZIP project Flutter'
+      jobId:
+        description: 'Job ID unik'
         required: true
-      filename:
-        description: 'Nama file ZIP'
+        type: string
+      userId:
+        description: 'User ID'
         required: false
-        default: 'project.zip'
-      mode:
-        description: 'Mode build (release/debug)'
-        required: false
-        default: 'release'
+        default: '0'
+        type: string
+      payload:
+        description: 'JSON payload dari bot'
+        required: true
+        type: string
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Download ZIP
-        run: curl -L -o project.zip "${{ github.event.inputs.file_url }}"
+      - name: Parse Payload & Download ZIP
+        env:
+          PAYLOAD: ${{ github.event.inputs.payload }}
+        run: |
+          URL=$(echo "$PAYLOAD" | jq -r '.url')
+          BUILD_TYPE=$(echo "$PAYLOAD" | jq -r '.buildType // "release"')
+          MODE=$(echo "$PAYLOAD" | jq -r '.mode // "zip"')
+          echo "URL=$URL" >> $GITHUB_ENV
+          echo "BUILD_TYPE=$BUILD_TYPE" >> $GITHUB_ENV
+          echo "MODE=$MODE" >> $GITHUB_ENV
+          curl -L -o project.zip "$URL"
 
       - name: Extract ZIP
         run: unzip -o project.zip -d project
@@ -28,16 +39,19 @@ jobs:
       - name: Ratakan folder jika ada subfolder
         run: |
           PUBSPEC=$(find project -name pubspec.yaml | head -n 1)
-          DIR=$(dirname "$PUBSPEC")
-          if [ "$DIR" != "project" ]; then
-            shopt -s dotglob
-            mv "$DIR"/* project/
+          if [ -n "$PUBSPEC" ]; then
+            DIR=$(dirname "$PUBSPEC")
+            if [ "$DIR" != "project" ]; then
+              shopt -s dotglob
+              mv "$DIR"/* project/
+            fi
           fi
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.13.0'
+          channel: 'stable'
+          cache: true
 
       - name: Install dependencies
         working-directory: project
@@ -45,10 +59,15 @@ jobs:
 
       - name: Build APK
         working-directory: project
-        run: flutter build apk --${{ github.event.inputs.mode }}
+        run: |
+          if [ "$BUILD_TYPE" = "debug" ]; then
+            flutter build apk --debug
+          else
+            flutter build apk --release
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-release.apk
-          path: project/build/app/outputs/flutter-apk/app-release.apk
+          name: apk-${{ github.event.inputs.jobId }}
+          path: project/build/app/outputs/flutter-apk/*.apk
