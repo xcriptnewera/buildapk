@@ -57,11 +57,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Flutter 3.35.0
+      - name: Set up Flutter 3.35.7 (Dart 3.9.2)
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.35.0'
+          flutter-version: '3.35.7'
           cache: true
+
+      - name: Cek versi Flutter & Dart
+        working-directory: project
+        run: |
+          flutter --version
+          dart --version
 
       - name: Install dependencies
         working-directory: project
@@ -70,7 +76,8 @@ jobs:
       - name: Build APK
         working-directory: project
         run: |
-          if [ "$BUILD_TYPE" = "debug" ]; then
+          BT=$(echo "$BUILD_TYPE" | tr '[:upper:]' '[:lower:]')
+          if [ "$BT" = "debug" ]; then
             flutter build apk --debug --no-tree-shake-icons
           else
             flutter build apk --release --no-tree-shake-icons
