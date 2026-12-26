@@ -20,6 +20,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: "-Xmx6144m -XX:MaxMetaspaceSize=1536m"
 
     steps:
       - name: Parse Payload & Download ZIP
