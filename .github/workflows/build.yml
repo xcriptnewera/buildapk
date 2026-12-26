@@ -51,6 +51,16 @@ jobs:
           fi
           ls -la project
 
+      - name: Decode Keystore & Buat key.properties
+        run: |
+          mkdir -p project/android/app
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > project/android/app/upload-keystore.jks
+          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" > project/android/key.properties
+          echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> project/android/key.properties
+          echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> project/android/key.properties
+          echo "storeFile=upload-keystore.jks" >> project/android/key.properties
+          ls -lh project/android/app/upload-keystore.jks
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
